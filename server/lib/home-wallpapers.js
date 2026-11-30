@@ -53,6 +53,7 @@ var SETS = {
 // own is the owner's uploads by time of day, shuffle their collection; black, no picture at all.
 var CHOICES = ['black', 'landscape', 'abstract', 'own', 'shuffle', 'video'];
 var choice = 'black';
+var fixedPicture = null;
 var videoUrls = [];
 var videoItems = [];
 var videoInputs = [];
@@ -98,6 +99,7 @@ function init(stateDir) {
   shuffleDir = path.join(stateDir, 'home-wallpaper-shuffle');
   choiceFile = path.join(stateDir, 'home-wallpaper.json');
   choice = 'black';
+  fixedPicture = null;
   videoUrls = [];
   videoItems = [];
   videoInputs = [];
@@ -106,6 +108,7 @@ function init(stateDir) {
   var saved = util.readJson(choiceFile, null);
   if (saved && CHOICES.indexOf(saved.choice) !== -1) {
     choice = saved.choice;
+    if (choice === 'shuffle' && typeof saved.fixedPicture === 'string' && shuffleFile(saved.fixedPicture)) fixedPicture = saved.fixedPicture;
     videoUrls = readVideoUrls(saved.videoUrls);
     videoItems = readVideoItems(saved.videoItems, videoUrls);
     videoInputs = readVideoUrls(saved.videoInputs || videoUrls);
@@ -206,8 +209,15 @@ function migrate() {
 }
 
 function saveChoice() {
-  try { fs.writeFileSync(choiceFile, JSON.stringify({ choice: choice, videoUrls: videoUrls, videoItems: videoItems, videoInputs: videoInputs, videoShuffle: videoShuffle, videoStyle: videoStyle }) + '\n'); }
-  catch (e) { console.error('home: could not save the wallpaper choice: ' + e.message); }
+  try {
+    util.writeJsonAtomic(choiceFile, { choice: choice, fixedPicture: fixedPicture, videoUrls: videoUrls, videoItems: videoItems,
+      videoInputs: videoInputs, videoShuffle: videoShuffle, videoStyle: videoStyle }, undefined, true);
+    return true;
+  } catch (e) {
+    util.unlinkQuiet(choiceFile + '.tmp');
+    console.error('home: could not save the wallpaper choice: ' + e.message);
+    return false;
+  }
 }
 
 /*
@@ -238,10 +248,11 @@ function status() {
     slots[key] = !!st;
     revision.push(st ? String(Number(st.mtime)) + '-' + st.size : '0');
   });
-  if (choice === 'shuffle') revision.push(pictures.length + '-' + (pictures[pictures.length - 1] || ''));
+  var selected = choice === 'shuffle' && pictures.indexOf(fixedPicture) !== -1 ? fixedPicture : null;
+  if (choice === 'shuffle') revision.push(pictures.length + '-' + (pictures[pictures.length - 1] || ''), selected || '');
   return { available: choice === 'video' ? videoUrls.length > 0 : choice === 'shuffle' ? pictures.length > 0 : SLOTS.some(function (key) { return slots[key]; }),
     choice: choice, choices: CHOICES, fetching: fetching,
-    uploading: uploading || !!fetching, slots: slots, pictures: pictures, maxPictures: MAX_SHUFFLE,
+    uploading: uploading || !!fetching, slots: slots, pictures: pictures, fixedPicture: selected, maxPictures: MAX_SHUFFLE,
     videoUrls: videoUrls.slice(), videoItems: videoItems.slice(), videoInputs: videoInputs.slice(), videoShuffle: videoShuffle, videoStyle: copyVideoStyle(), maxVideoSources: MAX_VIDEO_SOURCES,
     videoRevision: JSON.stringify([videoItems, videoShuffle]),
     revision: revision.join('.') };
@@ -345,6 +356,24 @@ function removePictures(cb, id) {
       try { fs.unlinkSync(path.join(shuffleDir, one + '.jpg')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     });
   } catch (e) { return cb({ ok: false, error: e.message }); }
+  if (fixedPicture && !shuffleFile(fixedPicture)) {
+    fixedPicture = null;
+    saveChoice();
+  }
+  cb({ ok: true, wallpapers: status() });
+}
+
+function choosePicture(id, cb) {
+  if (uploading || fetching) return cb({ ok: false, error: msg('srv.home.wallUploading', 'Wait for the wallpaper upload to finish.'), status: 409 });
+  if (!shuffleFile(id)) return cb({ ok: false, error: msg('srv.home.wallPicture', 'unknown wallpaper picture') });
+  var previousChoice = choice, previousPicture = fixedPicture;
+  choice = 'shuffle';
+  fixedPicture = id;
+  if (!saveChoice()) {
+    choice = previousChoice;
+    fixedPicture = previousPicture;
+    return cb({ ok: false, error: msg('srv.home.wallSaveFailed', 'The wallpaper choice could not be saved.') });
+  }
   cb({ ok: true, wallpapers: status() });
 }
 
@@ -442,7 +471,7 @@ function receiveJpeg(req, opts, cb) {
  */
 function upload(key, req, cb) {
   function refused(text, code) { cb({ ok: false, error: text, status: code || 400 }); }
-  var toShuffle = key === 'shuffle';
+  var toShuffle = key === 'shuffle' || key === 'library';
   if (!toShuffle && SLOTS.indexOf(key) === -1) return refused('unknown wallpaper slot');
   if (uploading) return refused(msg('srv.home.wallUploading', 'Wait for the wallpaper upload to finish.'), 409);
   if (toShuffle && shufflePictures().length >= MAX_SHUFFLE) {
@@ -473,7 +502,7 @@ function upload(key, req, cb) {
         fs.rename(staging, file, function (renameError) {
           if (renameError) util.unlinkQuiet(staging);
           // A picture of the owner's own is chosen by uploading it.
-          else if (choice !== (toShuffle ? 'shuffle' : 'own')) ownChosen(toShuffle ? 'shuffle' : 'own');
+          else if (key !== 'library' && choice !== (toShuffle ? 'shuffle' : 'own')) ownChosen(toShuffle ? 'shuffle' : 'own');
           finish(renameError && renameError.message, renameError ? 500 : null);
         });
       });
@@ -492,8 +521,14 @@ function choose(name, cb) {
   if (uploading || fetching) return cb({ ok: false, error: msg('srv.home.wallUploading', 'Wait for the wallpaper upload to finish.'), status: 409 });
   if (name === 'video' && !videoUrls.length) return cb({ ok: false, error: msg('srv.home.videoEmpty', 'Add at least one video URL first.') });
   function chosen() {
+    var previousChoice = choice, previousPicture = fixedPicture;
     choice = name;
-    saveChoice();
+    fixedPicture = null;
+    if (!saveChoice()) {
+      choice = previousChoice;
+      fixedPicture = previousPicture;
+      return cb({ ok: false, error: msg('srv.home.wallSaveFailed', 'The wallpaper choice could not be saved.') });
+    }
     Object.keys(SETS).forEach(function (other) { if (other !== name) removeSet(other); });
     cb({ ok: true, wallpapers: status() });
   }
@@ -536,6 +571,7 @@ function choose(name, cb) {
 
 function ownChosen(name) {
   choice = name;
+  fixedPicture = null;
   saveChoice();
   Object.keys(SETS).forEach(removeSet);
 }
@@ -547,5 +583,5 @@ function removeSet(name) {
 }
 
 module.exports = { init: init, status: status, image: image, upload: upload, removeUploads: removeUploads,
-  removePictures: removePictures, choose: choose, setVideoSources: setVideoSources, setVideoOptions: setVideoOptions, videoSources: videoSources,
+  removePictures: removePictures, choose: choose, choosePicture: choosePicture, setVideoSources: setVideoSources, setVideoOptions: setVideoOptions, videoSources: videoSources,
   parseVideoEntries: parseVideoEntries, receiveJpeg: receiveJpeg, validJpeg: validJpeg, SETS: SETS, MAX_SHUFFLE: MAX_SHUFFLE, MAX_VIDEO_SOURCES: MAX_VIDEO_SOURCES };

@@ -2120,16 +2120,21 @@
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>
   <div class="sub" data-home-sub="appearance" data-t="home.bg.intro">What is behind Glasshouse Home: nothing, pictures that change with the part of the day, or a moving background.</div>
   <div class="btns wall-choice" id="home-bg-kind" data-home-sub="appearance"></div>
+  <div class="wall-foot" data-home-sub="appearance">
+    <button type="button" class="pill idle" id="home-photos-add" onclick="homeShuffleChoose()" data-t="home.photos.add">Foto’s toevoegen</button>
+    <span class="sub" data-t="home.photos.upload">Kies meerdere foto’s tegelijk. Op de tv vind je ze bij Background → Mijn foto’s.</span>
+    <input type="file" id="home-shuffle-file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="homeShufflePicked(this)">
+  </div>
+  <div class="sub" id="home-wall-upload-note" data-home-sub="appearance" role="status"></div>
   <div id="home-bg-pictures" data-home-sub="appearance">
     <div class="sub" id="home-wall-intro"></div>
     <div class="btns wall-choice" id="home-wall-choice"></div>
     <!-- Your own, shuffled: any number of pictures, one at a time in a random order -->
     <div id="home-wall-shuffle" hidden>
-      <div class="shuffle-every"><span data-t="home.wall.shuffleEvery">A new picture every</span>
+      <div class="shuffle-every" id="home-shuffle-every"><span data-t="home.wall.shuffleEvery">A new picture every</span>
         <select class="pill-sel" id="home-shuffle-minutes" aria-label="A new picture every" data-t-aria-label="home.wall.shuffleEvery"
           onchange="homeShuffleMinutes(this.value)"></select></div>
       <div class="wall-cards" id="home-shuffle"></div>
-      <input type="file" id="home-shuffle-file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="homeShufflePicked(this)">
     </div>
     <!-- The day as Glasshouse Home shows it: each part's picture across its hours, and where the day is now -->
     <div class="wall-day" id="home-wall-day"></div>
@@ -2141,7 +2146,6 @@
         <button type="button" class="pill idle" id="home-wall-clear" onclick="homeClearUploads()" data-t="home.wall.clearAll">Remove all</button>
       </div>
     </div>
-    <div class="sub" id="home-wall-upload-note" role="status"></div>
   </div>
   <div id="home-bg-animated" data-home-sub="appearance">
     <div class="sub" data-t="home.animDesc">Light that moves slowly behind Glasshouse Home. It stops whenever Home is not on screen.</div>

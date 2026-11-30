@@ -159,9 +159,15 @@ When switched on under **Home** on the web dashboard or in the TV app's Home sec
 
 LG's search needs the TV online and LG's search server (`gb.nextlgsdp.com` on a TV in the UK) reachable. Where the ad blocker blocks that server, on **Everything** or through an uploaded hosts list, the mark is hidden on Glasshouse Home and the **Search** switch is greyed on both dashboards, with a note saying what blocks it. The switch keeps its setting, and search comes back when the blocker is set to **Ads & telemetry** or off.
 
+## Compact Home
+
+With the app row at the bottom in the standard view, apps and available inputs share one row. Live TV and a detected PlayStation 5 appear first. The focused tile shows its full name, and **More Apps** remembers its last selection on this TV.
+
+The clock uses 24-hour time with a Dutch date. From 22:00 to 07:00 the clock, date and weather use softer text. Tap Up on Live TV or a PlayStation 5 tile for source details. On the home screen, hold Up for two seconds to open **Photo Mode**, then press Back to return to the same tile. A one-time hint appears when a still wallpaper is available.
+
 ## Background
 
-The **Background** section chooses what is behind Glasshouse Home, and shows only the settings for that choice:
+The **Background** section chooses what is behind Glasshouse Home:
 
 * **None**, the default: a pure `#000` OLED black, which leaves the TV's [screen saver](screen-savers.md) untouched.
 * **Pictures**: a picture for each part of the day, or your own pictures in a random order.
@@ -175,7 +181,9 @@ A picture for each of four times of day: **Morning** (06:00 to 11:00), **Afterno
 
 * **Landscape**, a loch at four times of day, and **Abstract**, four flowing abstract pictures. A set is downloaded to the TV when it is chosen, about 820 KB, from [glasshouse-wallpapers](https://github.com/rorygallagher2024/glasshouse-wallpapers), so it adds nothing to the Glasshouse download. Only the chosen set is kept on the TV.
 * **Your own**: pictures uploaded from the browser, one for each time of day. They are kept while a set or another background is chosen, and come back with **Your own**. Uploading a picture chooses **Your own**.
-* **Your own, shuffled**: up to 50 pictures uploaded from the browser, shown one at a time in a random order. Each comes round once before any comes again, and never the same one twice running. They are kept while something else is chosen, and adding one chooses **Your own, shuffled**.
+* **Your own, shuffled**: up to 50 pictures uploaded from the browser, shown one at a time in a random order. Each comes round once before any comes again, and never the same one twice running. They are kept while another background is shown.
+
+Use **Foto’s toevoegen** (Add photos) in the web dashboard’s **Home → Appearance & wallpaper → Background** to add several pictures to the collection without changing the current background. On the TV, open **Home → Background → Mijn foto’s** (My photos), use Up and Down to preview each picture, and press OK to set a fixed background. Glasshouse remembers that choice across restarts. Choose **Your own, shuffled** again to resume rotating through the collection.
 
 The web dashboard shows the day as a strip from midnight to midnight, each time of day filled with its picture across its hours and a marker at the time now, and below it each time of day as a small Glasshouse Home: its picture behind the clock in the chosen text colour, so how readable the clock will be shows before it is on the TV. The time of day showing now is marked **Now**.
 

@@ -4713,8 +4713,12 @@ module.exports = {
     if (body && (typeof body.videoShuffle === 'boolean' || (body.videoStyle && typeof body.videoStyle === 'object'))) {
       return wallpapers.setVideoOptions({ shuffle: body.videoShuffle, style: body.videoStyle }, restaged);
     }
+    if (body && typeof body.picture === 'string') return wallpapers.choosePicture(body.picture, function (result) {
+      if (!result.ok || readConfig().wallAnim === 'off') return cb(result);
+      setLayout({ wallAnim: 'off' }, function (layoutResult) { cb(layoutResult.ok ? result : layoutResult); });
+    });
     if (body && typeof body.choose === 'string') return wallpapers.choose(body.choose, cb);
-    cb({ ok: false, error: 'removeUploads, remove, removePicture, removePictures, videoUrls, videoShuffle, videoStyle or choose expected' });
+    cb({ ok: false, error: 'removeUploads, remove, removePicture, removePictures, videoUrls, videoShuffle, videoStyle, picture or choose expected' });
   },
   normalise: normalise,
   hideApps: hideApps,

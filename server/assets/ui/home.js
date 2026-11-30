@@ -2299,6 +2299,7 @@ function renderHomeWalls() {
   const walls = homeStatus.wallpapers || {};
   const has = walls.slots || {};
   const busy = !homeWritable() || !!homeWallUploading || walls.uploading;
+  q('home-photos-add').disabled = busy || (walls.pictures || []).length >= (walls.maxPictures || 50);
   const names = HOME_WALL_NAMES();
   const now = homeWallNow();
   const c = (homeLayout && homeLayout.colours) || homeOwnLook(homeStatus.colourPresets || []) || { text: '#ece7df', accent: '#e9ad55' };
@@ -2313,11 +2314,11 @@ function renderHomeWalls() {
       shuffle: t('home.wall.setShuffle', 'Your own, shuffled'), video: t('home.bg.video', 'Video') };
     // Black is the background's None, chosen above.
     choiceBox.innerHTML = (walls.choices || ['black', 'landscape', 'abstract', 'own']).filter(name => name !== 'black' && name !== 'video').map(name =>
-      `<button type="button" class="${name === choice ? 'on' : ''}${name === getting ? ' busy' : ''}" ${busy ? 'disabled' : ''}
-        aria-pressed="${name === choice}" onclick="homeWallSet('${name}')">${esc(name === getting ? t('home.wall.examplesBusy', 'Downloading…') : label[name] || name)}</button>`).join('');
+      `<button type="button" class="${name === choice && !walls.fixedPicture ? 'on' : ''}${name === getting ? ' busy' : ''}" ${busy ? 'disabled' : ''}
+        aria-pressed="${name === choice && !walls.fixedPicture}" onclick="homeWallSet('${name}')">${esc(name === getting ? t('home.wall.examplesBusy', 'Downloading…') : label[name] || name)}</button>`).join('');
   }
   const shuffled = choice === 'shuffle';
-  q('home-wall-intro').textContent = shuffled
+  q('home-wall-intro').textContent = walls.fixedPicture ? t('home.photos.fixed', 'Vaste foto') : shuffled
     ? t('home.wall.introShuffle', 'Pictures of your own, up to {max}, shown one at a time in a random order: each comes round once before any comes again.', { max: walls.maxPictures || 50 })
     : t('home.wall.introPictures', 'A picture for each part of the day: one of the picture sets, or your own.');
   q('home-wall-help').hidden = !own && !shuffled;
@@ -2389,6 +2390,7 @@ function renderHomeWalls() {
 function renderHomeShuffle(walls, busy, c) {
   const pictures = walls.pictures || [], max = walls.maxPictures || 50, full = pictures.length >= max;
   const minutes = (homeLayout && homeLayout.wallShuffleMinutes) || 10;
+  q('home-shuffle-every').hidden = !!walls.fixedPicture;
   const sel = q('home-shuffle-minutes');
   sel.innerHTML = ((homeLayout && homeLayout.shuffleMinutes) || [1, 5, 10, 15, 30, 60]).map(m =>
     `<option value="${m}" ${m === minutes ? 'selected' : ''}>${esc(m === 60 ? t('home.wall.everyHour', '1 hour') : t('home.wall.everyMinutes', '{n} min', { n: m }))}</option>`).join('');
@@ -2408,7 +2410,8 @@ function renderHomeShuffle(walls, busy, c) {
   box.innerHTML = adder + pictures.map((id, i) => `<div class="wall-card has fixed" data-picture="${esc(id)}">
       <button type="button" class="wall-screen" tabindex="-1" disabled aria-label="${esc(t('home.wall.pictureN', 'Picture {n}', { n: i + 1 }))}"
           style="background-image:url('${esc(api('/api/home/wallpaper?slot=shuffle&id=' + encodeURIComponent(id)))}')"></button>
-      <div class="wall-actions"><button type="button" class="wall-link" onclick="homeShuffleRemove('${esc(id)}')" ${busy ? 'disabled' : ''}>${esc(t('home.wall.remove', 'Remove'))}</button></div>
+      <div class="wall-actions">${id === walls.fixedPicture ? '<span class="wall-count">' + esc(t('tv.home.photos.active', 'Ingesteld')) + '</span>' : ''}
+        <button type="button" class="wall-link" onclick="homeShuffleRemove('${esc(id)}')" ${busy ? 'disabled' : ''}>${esc(t('home.wall.remove', 'Remove'))}</button></div>
     </div>`).join('');
   // Images dropped on the card to add are added, as many as there is room for.
   const add = q('home-shuffle-add');
@@ -2453,7 +2456,7 @@ async function homeUploadShuffle(files) {
     note.textContent = t('home.wall.uploadingOf', 'Uploading {n} of {total}…', { n: done + 1, total: take.length });
     try {
       const blob = await homePrepareWall(file);
-      const res = await fetch(api('/api/home/wallpapers/upload?slot=shuffle'), {
+      const res = await fetch(api('/api/home/wallpapers/upload?slot=library'), {
         method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob
       });
       const r = await res.json();
